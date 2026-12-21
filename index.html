@@ -3,121 +3,323 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PowersThings — Portal y Amigos</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <title>PowerThings — Portal y Amigos</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0b0e17; color: #eef2ff; padding: 24px; }
-    .card { max-width: 520px; margin: 0 auto; background: #141928; border: 1px solid #2c3654; border-radius: 12px; padding: 20px; }
-    input, button { width: 100%; padding: 10px; margin-top: 8px; border-radius: 8px; border: 1px solid #2c3654; background: #1c2338; color: #fff; box-sizing: border-box; }
-    button { background: #4f7cff; border: none; font-weight: 700; cursor: pointer; }
-    .hidden { display: none; }
-    .item { background: #1c2338; padding: 10px; border-radius: 8px; margin-top: 8px; }
+    :root {
+      --bg: #0f1218;
+      --card: #181d27;
+      --text: #eef2f7;
+      --muted: #9aa6b8;
+      --accent: #3ecf8e;
+      --accent-dark: #259e68;
+      --border: #2b3446;
+      --danger: #ff5c77;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 32px 16px;
+    }
+    .container {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+    }
+    h1, h2 { margin: 0 0 12px; }
+    p { color: var(--muted); margin: 0 0 14px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    input {
+      flex: 1;
+      min-width: 180px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+    button {
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #07130d;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-dark); color: #fff; }
+    button.secondary {
+      background: #252d3d;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.active {
+      outline: 2px solid var(--accent);
+    }
+    .nav {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    .code-box {
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px dashed var(--accent);
+      font-size: 1.2rem;
+      margin: 12px 0;
+    }
+    ul { list-style: none; padding: 0; margin: 12px 0 0; }
+    li {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #status {
+      margin-top: 12px;
+      font-size: 0.92rem;
+      color: var(--accent);
+      min-height: 20px;
+    }
+    #status.error { color: var(--danger); }
   </style>
 </head>
 <body>
-  <div id="auth" class="card">
-    <h2>PowersThings</h2>
-    <input id="username" placeholder="Nombre de usuario" />
-    <input id="email" type="email" placeholder="Correo" />
-    <input id="password" type="password" placeholder="Contraseña (mín. 6)" />
-    <button onclick="login()">Iniciar sesión</button>
-    <button onclick="register()">Registrarse</button>
-    <p id="msg"></p>
-  </div>
+  <main class="container">
+    <h1>PowerThings</h1>
 
-  <div id="app" class="card hidden">
-    <h2 id="me-name"></h2>
-    <p>Tu código: <strong id="me-code"></strong></p>
-    <input id="friend-code" placeholder="Código de amigo (PT-1234)" />
-    <button onclick="addFriend()">Enviar solicitud</button>
-    <button onclick="logout()">Cerrar sesión</button>
-    <h3>Amigos y solicitudes</h3>
-    <div id="list"></div>
-  </div>
+    <!-- Acceso -->
+    <section id="auth">
+      <p>Inicia sesión o crea tu cuenta para ver tu portal y amigos.</p>
+      <div class="row">
+        <input id="email" type="email" placeholder="Correo (ej. cotorritxo@gmail.com)" />
+        <input id="password" type="password" placeholder="Contraseña" />
+      </div>
+      <div class="row">
+        <button id="btn-login" type="button">Iniciar sesión</button>
+        <button id="btn-register" type="button" class="secondary">Registrarse</button>
+      </div>
+    </section>
 
+    <!-- App con pestañas -->
+    <section id="app" style="display:none;">
+      <nav class="nav">
+        <button id="tab-portal" type="button" class="active" onclick="mostrarTab('portal')">Portal</button>
+        <button id="tab-amigos" type="button" class="secondary" onclick="mostrarTab('amigos')">Amigos</button>
+        <button id="btn-logout" type="button" class="secondary" style="margin-left:auto;">Salir</button>
+      </nav>
+
+      <section id="view-portal">
+        <h2>Portal</h2>
+        <p>Sesión activa: <strong id="user-email">-</strong></p>
+        <div class="code-box">
+          Tu código: <strong id="me-code">PT-XXXX</strong>
+        </div>
+        <div class="row">
+          <input id="username-input" type="text" placeholder="Tu apodo en el juego" />
+          <button id="btn-save-profile" type="button">Guardar apodo</button>
+        </div>
+      </section>
+
+      <section id="view-amigos" style="display:none;">
+        <h2>Amigos</h2>
+        <p>Agrega a alguien usando su código <strong>PT-XXXX</strong>.</p>
+        <div class="row">
+          <input id="friend-code" type="text" placeholder="Código PT-XXXX" maxlength="10" />
+          <button id="add-friend" type="button">Agregar</button>
+        </div>
+        <ul id="friends-list"></ul>
+      </section>
+    </section>
+
+    <div id="status"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    const SUPABASE_URL = "https://sgniweevxatlosnnfipo.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_Jf-7dF5XSZTf5M0kXstOTw_cYLHhPe4";
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    let me = null;
+    const SUPABASE_URL = 'https://sgniweevxatlosnnfipo.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_Jf-7dF5XSZTf5M0kXstOTw_cYLHhPe4';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const setMsg = t => document.getElementById("msg").textContent = t;
-    const genCode = () => "PT-" + Math.floor(1000 + Math.random() * 9000);
+    const statusEl = document.getElementById('status');
+    const authEl = document.getElementById('auth');
+    const appEl = document.getElementById('app');
 
-    async function ensureProfile(user, name = "") {
-      const { data: ex } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle();
-      if (ex) return ex;
-      const clean = (name || user.email.split("@")[0]).replace(/[^a-zA-Z0-9_]/g, "_").slice(0, 16);
-      const { data, error } = await db.from("profiles").insert({
-        id: user.id,
-        username: clean + "_" + Math.floor(10 + Math.random() * 89),
-        friend_code: genCode()
-      }).select().single();
-      if (error) throw error;
-      return data;
+    function setStatus(msg, isError = false) {
+      statusEl.textContent = msg;
+      statusEl.className = isError ? 'error' : '';
     }
 
-    async function register() {
-      const u = document.getElementById("username").value.trim();
-      const e = document.getElementById("email").value.trim();
-      const p = document.getElementById("password").value;
-      const { data, error } = await db.auth.signUp({ email: e, password: p, options: { data: { username: u } } });
-      if (error) return setMsg(error.message);
-      if (data.session?.user) await boot(data.session.user, u);
-      else setMsg("Revisa tu correo para confirmar la cuenta.");
+    function mostrarTab(nombre) {
+      const portalView = document.getElementById('view-portal');
+      const amigosView = document.getElementById('view-amigos');
+      const tabPortal = document.getElementById('tab-portal');
+      const tabAmigos = document.getElementById('tab-amigos');
+
+      const esPortal = nombre === 'portal';
+      portalView.style.display = esPortal ? 'block' : 'none';
+      amigosView.style.display = esPortal ? 'none' : 'block';
+
+      tabPortal.className = esPortal ? 'active' : 'secondary';
+      tabAmigos.className = esPortal ? 'secondary' : 'active';
     }
 
-    async function login() {
-      const e = document.getElementById("email").value.trim();
-      const p = document.getElementById("password").value;
-      const { data, error } = await db.auth.signInWithPassword({ email: e, password: p });
-      if (error) return setMsg(error.message);
-      await boot(data.user);
+    function generarCodigoPT() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'PT-';
+      for (let i = 0; i < 4; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
     }
 
-    async function boot(user, name = "") {
-      me = await ensureProfile(user, name);
-      document.getElementById("auth").classList.add("hidden");
-      document.getElementById("app").classList.remove("hidden");
-      document.getElementById("me-name").textContent = me.username;
-      document.getElementById("me-code").textContent = me.friend_code;
-      await loadList();
-    }
+    async function cargarPerfilYAmigos(user) {
+      document.getElementById('user-email').textContent = user.email || '';
 
-    async function addFriend() {
-      const code = document.getElementById("friend-code").value.trim().toUpperCase();
-      const { data: target } = await db.from("profiles").select("*").eq("friend_code", code).maybeSingle();
-      if (!target || target.id === me.id) return alert("Código no válido.");
-      await db.from("friendships").insert({ requester_id: me.id, addressee_id: target.id, status: "pending" });
-      alert("Solicitud enviada a " + target.username);
-      await loadList();
-    }
+      let { data: profile, error } = await sb
+        .from('profiles')
+        .select('id, code, username')
+        .eq('id', user.id)
+        .maybeSingle();
 
-    async function acceptReq(id) {
-      await db.from("friendships").update({ status: "accepted" }).eq("id", id);
-      await loadList();
-    }
+      if (error) {
+        setStatus('Error leyendo perfil: ' + error.message, true);
+        return;
+      }
 
-    async function loadList() {
-      const { data: rels } = await db.from("friendships").select("*").or(`requester_id.eq.${me.id},addressee_id.eq.${me.id}`);
-      const box = document.getElementById("list");
-      box.innerHTML = "";
-      for (const r of (rels || [])) {
-        const div = document.createElement("div");
-        div.className = "item";
-        if (r.status === "pending" && r.addressee_id === me.id) {
-          div.innerHTML = `Solicitud pendiente <button onclick="acceptReq('${r.id}')">Aceptar</button>`;
-        } else {
-          div.textContent = "Amigo / relación: " + r.status;
+      if (!profile) {
+        const nuevoCodigo = generarCodigoPT();
+        const { data: created, error: insertErr } = await sb
+          .from('profiles')
+          .insert({ id: user.id, code: nuevoCodigo, username: user.email?.split('@')[0] || 'Jugador' })
+          .select('id, code, username')
+          .single();
+
+        if (insertErr) {
+          setStatus('Error creando perfil: ' + insertErr.message, true);
+          return;
         }
-        box.appendChild(div);
+        profile = created;
+      }
+
+      document.getElementById('me-code').textContent = profile.code || 'PT-XXXX';
+      document.getElementById('username-input').value = profile.username || '';
+      await cargarAmigos(user.id);
+    }
+
+    async function cargarAmigos(userId) {
+      const listEl = document.getElementById('friends-list');
+      listEl.innerHTML = '';
+
+      const { data, error } = await sb
+        .from('friends')
+        .select('friend_code, friend_username')
+        .eq('user_id', userId);
+
+      if (error) {
+        setStatus('No se pudo cargar amigos (revisa tabla friends): ' + error.message, true);
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        listEl.innerHTML = '<li><span>Aún no tienes amigos agregados.</span></li>';
+        return;
+      }
+
+      for (const f of data) {
+        const li = document.createElement('li');
+        li.innerHTML = `<strong>${f.friend_username || 'Jugador'}</strong><span>${f.friend_code}</span>`;
+        listEl.appendChild(li);
       }
     }
 
-    async function logout() {
-      await db.auth.signOut();
-      location.reload();
-    }
+    document.getElementById('btn-login').addEventListener('click', async () => {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return setStatus(error.message, true);
+      setStatus('Sesión iniciada.');
+    });
+
+    document.getElementById('btn-register').addEventListener('click', async () => {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const { error } = await sb.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: window.location.href }
+      });
+      if (error) return setStatus(error.message, true);
+      setStatus('Cuenta creada. Ya puedes iniciar sesión.');
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      await sb.auth.signOut();
+      setStatus('Sesión cerrada.');
+    });
+
+    document.getElementById('btn-save-profile').addEventListener('click', async () => {
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) return;
+      const username = document.getElementById('username-input').value.trim();
+      const { error } = await sb.from('profiles').update({ username }).eq('id', user.id);
+      if (error) return setStatus('Error guardando apodo: ' + error.message, true);
+      setStatus('Apodo guardado.');
+    });
+
+    document.getElementById('add-friend').addEventListener('click', async () => {
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) return;
+      const code = document.getElementById('friend-code').value.trim().toUpperCase();
+      if (!code) return setStatus('Escribe un código PT-XXXX.', true);
+
+      const { data: target, error: findErr } = await sb
+        .from('profiles')
+        .select('code, username')
+        .eq('code', code)
+        .maybeSingle();
+
+      if (findErr) return setStatus(findErr.message, true);
+      if (!target) return setStatus('No existe ningún jugador con ese código.', true);
+
+      const { error: addErr } = await sb.from('friends').insert({
+        user_id: user.id,
+        friend_code: target.code,
+        friend_username: target.username || 'Jugador'
+      });
+
+      if (addErr) return setStatus('Error agregando amigo: ' + addErr.message, true);
+      document.getElementById('friend-code').value = '';
+      setStatus('Amigo agregado.');
+      await cargarAmigos(user.id);
+    });
+
+    sb.auth.onAuthStateChange(async (_event, session) => {
+      if (session?.user) {
+        authEl.style.display = 'none';
+        appEl.style.display = 'block';
+        mostrarTab('portal');
+        await cargarPerfilYAmigos(session.user);
+      } else {
+        authEl.style.display = 'block';
+        appEl.style.display = 'none';
+      }
+    });
   </script>
 </body>
 </html>
